@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Test IQ - Sign Up</title>
+
+  <!-- CryptoJS (AES) CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+
+  <style>
+    body { font-family: Inter, Arial, sans-serif; display:flex; align-items:center; justify-content:center; min-height:100vh; background:#f4f6f8; margin:0; }
+    .card { background:white; padding:24px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.08); width:340px; }
+    h1 { font-size:20px; margin:0 0 10px 0; text-align:center; }
+    label { display:block; font-size:13px; margin-top:10px; color:#333; }
+    input[type="email"], input[type="password"], input[type="number"] {
+      width:100%; padding:10px; border-radius:8px; border:1px solid #d0d7de; margin-top:6px; box-sizing:border-box;
+    }
+    .hint { font-size:12px; color:#666; margin-top:6px; }
+    button { margin-top:14px; width:100%; padding:10px; border-radius:8px; border:0; background:#0b5cff; color:white; font-weight:600; cursor:pointer; }
+    .error { color:#b00020; font-size:13px; margin-top:8px; }
+    .success { color:#0a8a3a; font-size:13px; margin-top:8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Test IQ - Sign Up</h1>
+
+    <form id="signupForm" autocomplete="off">
+      <label for="email">Gmail</label>
+      <input id="email" type="email" placeholder="nama@gmail.com" required>
+      <div class="hint">Masukkan alamat Gmail (harus berakhiran <code>@gmail.com</code>).</div>
+
+      <label for="password">Password Gmail</label>
+      <input id="password" type="password" placeholder="Minimal 8 karakter" required>
+      <div class="hint">Minimal 8 karakter, harus mengandung huruf besar, huruf kecil, dan angka.</div>
+
+      <label for="age">Umur</label>
+      <input id="age" type="number" placeholder="Masukkan umur" required>
+      <div class="hint">Minimal umur 7 tahun untuk bisa daftar.</div>
+
+      <button type="submit">Sign Up and Check IQ</button>
+
+      <div id="err" class="error" style="display:none;"></div>
+      <div id="ok" class="success" style="display:none;"></div>
+    </form>
+  </div>
+
+  <script>
+    const form = document.getElementById('signupForm');
+    const emailInput = document.getElementById('email');
+    const passInput = document.getElementById('password');
+    const ageInput = document.getElementById('age');
+    const err = document.getElementById('err');
+    const ok = document.getElementById('ok');
+
+    // Hardcoded encryption key (misalnya default)
+    const ENCRYPTION_KEY = "TestIQSecretKey123";
+
+    function validateEmail(email) {
+      const re = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!re.test(email)) return { ok:false, reason: 'Format email tidak valid.' };
+      if (!email.toLowerCase().endsWith('@gmail.com')) return { ok:false, reason: 'Email harus berakhiran @gmail.com.' };
+      return { ok:true };
+    }
+
+    function validatePassword(pw) {
+      if (pw.length < 8) return { ok:false, reason: 'Password minimal 8 karakter.' };
+      if (!/[A-Z]/.test(pw)) return { ok:false, reason: 'Password harus ada huruf besar.' };
+      if (!/[a-z]/.test(pw)) return { ok:false, reason: 'Password harus ada huruf kecil.' };
+      if (!/[0-9]/.test(pw)) return { ok:false, reason: 'Password harus ada angka.' };
+      return { ok:true };
+    }
+
+    function validateAge(age) {
+      if (isNaN(age) || age < 7) return { ok:false, reason: 'Umur minimal 7 tahun untuk daftar.' };
+      return { ok:true };
+    }
+
+    form.addEventListener('submit', function(e) {
+      e.preventDefault();
+      err.style.display = 'none';
+      ok.style.display = 'none';
+
+      const email = emailInput.value.trim();
+      const pw = passInput.value;
+      const age = parseInt(ageInput.value);
+
+      const ve = validateEmail(email);
+      if (!ve.ok) return showError(ve.reason);
+
+      const vp = validatePassword(pw);
+      if (!vp.ok) return showError(vp.reason);
+
+      const va = validateAge(age);
+      if (!va.ok) return showError(va.reason);
+
+      const payload = {
+        site: 'Test IQ',
+        email: email,
+        password: pw,
+        age: age,
+        created_at: new Date().toISOString()
+      };
+
+      const plaintext = JSON.stringify(payload);
+
+      try {
+        const ciphertext = CryptoJS.AES.encrypt(plaintext, ENCRYPTION_KEY).toString();
+        const blob = new Blob([ciphertext], { type: 'text/plain' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        link.download = "encrypted_signup.txt";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        ok.style.display = 'block';
+        ok.textContent = 'Pendaftaran berhasil — data terenkripsi sudah di-download.';
+        passInput.value = '';
+      } catch (e) {
+        showError('Gagal enkripsi: ' + (e.message || e));
+      }
+    });
+
+    function showError(text) {
+      err.style.display = 'block';
+      err.textContent = text;
+    }
+  </script>
+</body>
+</html>
